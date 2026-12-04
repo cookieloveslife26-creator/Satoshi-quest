@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101820">
+<title>Satoshi Quest Browser</title>
+<style>
+:root{color-scheme:dark;--bg:#101820;--panel:#192631;--line:#304451;--text:#edf4f7;--muted:#a8bac4;--accent:#f4a340;--good:#65d6a1;--bad:#ff8585}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:24px 16px 48px}
+header{margin-bottom:22px}.eyebrow{color:var(--accent);font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+h1{font-size:29px;margin:7px 0}.sub{color:var(--muted);line-height:1.5}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}
+h2{font-size:18px;margin:0 0 12px}label{display:block;font-size:14px;color:var(--muted);margin:12px 0 7px}
+input,textarea,button{font:inherit}input,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);background:#0e171e;color:var(--text)}
+button{border:0;border-radius:10px;padding:12px 16px;background:var(--accent);color:#1b1b1b;font-weight:750;margin-top:12px;width:100%}
+.result{margin-top:12px;padding:12px;border-radius:10px;background:#0e171e;color:var(--muted);overflow-wrap:anywhere;line-height:1.5}
+.good{color:var(--good)}.bad{color:var(--bad)}.muted{color:var(--muted);font-size:13px;line-height:1.5}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#0e171e;border:1px solid var(--line);padding:12px;border-radius:10px}.stat b{display:block;font-size:18px;margin-top:5px}
+footer{color:var(--muted);font-size:12px;line-height:1.5;margin-top:22px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="eyebrow">Browser edition · 0.1</div>
+<h1>₿ Satoshi Quest</h1>
+<div class="sub">A lightweight Bitcoin address and puzzle-learning toolkit for iPhone Safari.</div>
+</header>
+
+<section class="card">
+<h2>Bitcoin address format checker</h2>
+<label for="address">Bitcoin address</label>
+<input id="address" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste a Bitcoin address">
+<button id="check">Check address format</button>
+<div id="addressResult" class="result" aria-live="polite">Enter an address to check its format.</div>
+<p class="muted">This first version checks common mainnet address patterns only. It does not prove ownership, balance, or that an address is active.</p>
+</section>
+
+<section class="card">
+<h2>Puzzle range explorer</h2>
+<label for="start">Start (hexadecimal)</label>
+<input id="start" value="400000000000000000" autocapitalize="off" spellcheck="false">
+<label for="end">End (hexadecimal)</label>
+<input id="end" value="7fffffffffffffffff" autocapitalize="off" spellcheck="false">
+<button id="range">Analyse range size</button>
+<div id="rangeResult" class="result" aria-live="polite">Edit the hexadecimal boundaries and analyse their size.</div>
+<p class="muted">This is a mathematical range-size calculator, not a private-key search engine. It does not generate, test, or recover private keys.</p>
+</section>
+
+<section class="card">
+<h2>About this build</h2>
+<div class="grid">
+<div class="stat"><span class="muted">Runs in</span><b>Safari</b></div>
+<div class="stat"><span class="muted">Dependencies</span><b>None</b></div>
+</div>
+<p class="muted">All calculations happen locally in this page. No address is uploaded to a server.</p>
+</section>
+<footer>Educational software. Never enter or share a seed phrase, private key, wallet backup, or password on this page.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const base58=/^[123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz]{26,35}$/;
+const bech32=/^(bc1)[ac-hj-np-z02-9]{11,71}$/i;
+$("check").addEventListener("click",()=>{
+ const value=$("address").value.trim();
+ let msg;
+ if(!value) msg='<span class="bad">Please enter an address.</span>';
+ else if(base58.test(value)) msg='<span class="good">Looks like a legacy or P2SH mainnet Base58 address.</span><br>Pattern check only; checksum has not been verified.';
+ else if(bech32.test(value)) msg='<span class="good">Looks like a Bech32/Bech32m mainnet address.</span><br>Pattern check only; checksum and witness version have not been verified.';
+ else msg='<span class="bad">Does not match the usual Bitcoin mainnet address patterns.</span><br>Check for missing characters, spaces, or a different network.';
+ $("addressResult").innerHTML=msg;
+});
+$("range").addEventListener("click",()=>{
+ const clean=s=>s.trim().replace(/^0x/i,"");
+ const a=clean($("start").value),b=clean($("end").value);
+ if(!/^[0-9a-f]+$/i.test(a)||!/^[0-9a-f]+$/i.test(b)){
+  $("rangeResult").innerHTML='<span class="bad">Enter valid hexadecimal numbers.</span>';return;
+ }
+ const start=BigInt("0x"+a),end=BigInt("0x"+b);
+ if(end<start){$("rangeResult").innerHTML='<span class="bad">End must be greater than or equal to start.</span>';return;}
+ const count=end-start+1n;
+ const bits=count===1n?0:count.toString(2).length;
+ const digits=count.toString().length;
+ $("rangeResult").innerHTML=`Inclusive range size: <b>${count.toString()}</b><br>Approximate magnitude: 10<sup>${(Math.log10(Number(count.toString().slice(0,15)))+digits- Math.min(15,digits)).toFixed(2)}</sup><br>Bit length of count: ${bits}`;
+});
+</script>
+</body>
+</html>
